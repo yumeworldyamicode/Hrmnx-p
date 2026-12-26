@@ -162,6 +162,7 @@
     window.setTimeout(() => {
       signoffCopy.hidden = true;
       clueCopy.hidden = false;
+      clueText.lang = language;
       clueText.innerHTML = endingText.clue[language];
       playEndingVoice(audioFiles.clue[language], () => {
         shareArea.hidden = false;
@@ -177,6 +178,7 @@
     signoffCopy.classList.remove("rising");
     clueCopy.hidden = true;
     shareArea.hidden = true;
+    signoffText.lang = language;
     signoffText.textContent = endingText.signoff[language];
 
     playEndingVoice(audioFiles.signoff[language], showClue);
@@ -184,7 +186,9 @@
 
   function startExperience(selectedLanguage) {
     language = selectedLanguage;
-    document.documentElement.lang = language;
+    document.documentElement.lang = "en";
+    passageNode.lang = language;
+    nextButton.lang = language;
     languageScreen.hidden = true;
     narrativeScreen.hidden = false;
 
