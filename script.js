@@ -57,7 +57,7 @@
     },
     clue: {
       en: 'To be a <strong>Raye</strong> of light is to travel millions of miles in the dark, only to die the instant you touch something real.',
-      ko: '빛의 <strong>Raye</strong>가 된다는 것은 어둠 속에서 수백만 마일을 여행하다가, 마침내 현실의 무언가에 닿는 순간 사라지는 것이다.'
+      ko: '빛의 <strong>레이</strong>가 된다는 것은 어둠 속에서 수백만 마일을 여행하다가, 마침내 현실의 무언가에 닿는 순간 사라지는 것이다.'
     }
   };
 
@@ -188,8 +188,6 @@
     languageScreen.hidden = true;
     narrativeScreen.hidden = false;
 
-    // Start the soundtrack synchronously inside the language-selection click.
-    // This is the browser's required user gesture for audio playback.
     music.volume = 0.90;
     music.loop = true;
     const musicAttempt = music.play();
@@ -224,7 +222,7 @@
   });
 
   shareButton.addEventListener("click", async () => {
-    const description = "Can you find the hidden clue? Help me solve the riddle.";
+    const description = "Can you find the hidden clue? Help me solve the riddle. 숨겨진 단서를 찾을 수 있나요? 수수께끼를 푸는 걸 도와주세요.";
     const shareData = {
       title: "PYRE",
       text: description,
