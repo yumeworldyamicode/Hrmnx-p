@@ -4,38 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="PRISM — PYRE">
-  <title>PYRE — PRISM</title>
+  <title>PYRE</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
 </head>
 <body>
   <main class="stage">
-    <div class="archive-mark" aria-hidden="true">P R I S M</div>
-
-    <section class="language-screen" id="language-screen" aria-labelledby="language-title">
-      <p class="eyebrow">PRISM ARCHIVE · P</p>
+    <section class="language-screen" id="language-screen" aria-label="Language selection">
       <h1 id="language-title">SELECT LANGUAGE</h1>
       <div class="language-options">
-        <button class="language-button" type="button" data-language="ko-KR">한국어</button>
-        <button class="language-button" type="button" data-language="en-US">ENGLISH</button>
+        <button class="language-button" type="button" data-language="ko">한국어</button>
+        <button class="language-button" type="button" data-language="en">ENGLISH</button>
       </div>
     </section>
 
     <section class="narrative-screen" id="narrative-screen" hidden aria-live="polite">
-      <p class="eyebrow" id="chapter-label">PRISM ARCHIVE · PYRE</p>
       <div class="passage-wrap">
         <p class="passage" id="passage"></p>
       </div>
       <div class="controls">
-        <span class="progress" id="progress" aria-label="Progress">01 / 06</span>
-        <button class="next-button" id="next-button" type="button" disabled>
-          <span id="next-label">NEXT</span>
-        </button>
+        <button class="next-button" id="next-button" type="button" disabled>NEXT</button>
       </div>
     </section>
-
-    <p class="sound-note" id="sound-note">SOUND ON FOR THE FULL EXPERIENCE</p>
   </main>
 </body>
 </html>
