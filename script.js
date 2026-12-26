@@ -1,8 +1,32 @@
 (() => {
   "use strict";
 
+  // Add your audio files to the assets/audio/ folder using the filenames below.
+  const audioFiles = {
+    music: "assets/audio/background-music.mp3",
+    click: "assets/audio/typewriter-click.mp3",
+    voice: {
+      en: [
+        "assets/audio/voice-en-01.mp3",
+        "assets/audio/voice-en-02.mp3",
+        "assets/audio/voice-en-03.mp3",
+        "assets/audio/voice-en-04.mp3",
+        "assets/audio/voice-en-05.mp3",
+        "assets/audio/voice-en-06.mp3"
+      ],
+      ko: [
+        "assets/audio/voice-ko-01.mp3",
+        "assets/audio/voice-ko-02.mp3",
+        "assets/audio/voice-ko-03.mp3",
+        "assets/audio/voice-ko-04.mp3",
+        "assets/audio/voice-ko-05.mp3",
+        "assets/audio/voice-ko-06.mp3"
+      ]
+    }
+  };
+
   const passages = {
-    "en-US": [
+    en: [
       "Humanity perceives the world through an incomplete spectrum.",
       "What people call reality is only one interpretation of existence.",
       "Light contains frequencies that cannot ordinarily be perceived.",
@@ -10,7 +34,7 @@
       "Each frequency represents a different aspect of perception, existence or consciousness.",
       "When the frequencies are brought together, the Refraction can occur."
     ],
-    "ko-KR": [
+    ko: [
       "인류는 불완전한 스펙트럼을 통해 세상을 인식한다.",
       "사람들이 현실이라 부르는 것은 존재에 대한 하나의 해석일 뿐이다.",
       "빛에는 일반적으로 인식할 수 없는 주파수들이 존재한다.",
@@ -24,68 +48,45 @@
   const narrativeScreen = document.getElementById("narrative-screen");
   const passageNode = document.getElementById("passage");
   const nextButton = document.getElementById("next-button");
-  const nextLabel = document.getElementById("next-label");
-  const progress = document.getElementById("progress");
-  const soundNote = document.getElementById("sound-note");
 
-  let language = "ko-KR";
+  let language = "ko";
   let passageIndex = 0;
   let typingTimer = null;
-  let audioContext = null;
-  let voices = [];
+  let music = null;
+  let clickSound = null;
+  let currentVoice = null;
 
-  function loadVoices() {
-    if ("speechSynthesis" in window) voices = window.speechSynthesis.getVoices();
-  }
-  loadVoices();
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
-  }
-
-  function playKeyClick(character) {
-    if (!audioContext || /\\s/.test(character)) return;
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    const now = audioContext.currentTime;
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(1150 + Math.random() * 240, now);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.025, now + 0.003);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-    oscillator.start(now);
-    oscillator.stop(now + 0.03);
+  function playVoice(index) {
+    if (currentVoice) {
+      currentVoice.pause();
+      currentVoice.currentTime = 0;
+    }
+    currentVoice = new Audio(audioFiles.voice[language][index]);
+    currentVoice.preload = "auto";
+    currentVoice.play().catch(error => {
+      console.warn("Voice playback could not start:", error);
+    });
   }
 
-  function speak(text) {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language;
-    utterance.rate = language === "ko-KR" ? 0.88 : 0.9;
-    utterance.pitch = 0.88;
-    const languagePrefix = language.toLowerCase().split("-")[0];
-    const matchingVoice = voices.find(voice => voice.lang.toLowerCase() === language.toLowerCase())
-      || voices.find(voice => voice.lang.toLowerCase().startsWith(languagePrefix));
-    if (matchingVoice) utterance.voice = matchingVoice;
-    window.speechSynthesis.speak(utterance);
+  function playClick() {
+    if (!clickSound) return;
+    const click = clickSound.cloneNode();
+    click.volume = 0.55;
+    click.play().catch(() => {});
   }
 
   function typePassage() {
     const text = passages[language][passageIndex];
     passageNode.textContent = "";
     nextButton.disabled = true;
-    progress.textContent = String(passageIndex + 1).padStart(2, "0") + " / 06";
-    nextLabel.textContent = passageIndex === passages[language].length - 1
-      ? (language === "ko-KR" ? "완료" : "FINISH")
-      : (language === "ko-KR" ? "다음" : "NEXT");
+    nextButton.textContent = passageIndex === passages[language].length - 1
+      ? (language === "ko" ? "완료" : "FINISH")
+      : (language === "ko" ? "다음" : "NEXT");
 
     let position = 0;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const delay = reducedMotion ? 1 : (language === "ko-KR" ? 58 : 42);
+    const delay = language === "ko" ? 58 : 42;
+    playVoice(passageIndex);
 
-    speak(text);
     function tick() {
       if (position >= text.length) {
         nextButton.disabled = false;
@@ -93,7 +94,7 @@
       }
       const character = text[position++];
       passageNode.textContent += character;
-      playKeyClick(character);
+      if (!/\\s/.test(character)) playClick();
       typingTimer = window.setTimeout(tick, delay);
     }
     tick();
@@ -101,19 +102,21 @@
 
   function startExperience(selectedLanguage) {
     language = selectedLanguage;
-    document.documentElement.lang = language.slice(0, 2);
+    document.documentElement.lang = language;
     languageScreen.hidden = true;
     narrativeScreen.hidden = false;
-    soundNote.hidden = true;
-    try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (AudioContextClass) {
-        audioContext = new AudioContextClass();
-        if (audioContext.state === "suspended") audioContext.resume();
-      }
-    } catch (_) {
-      audioContext = null;
-    }
+
+    // Audio playback begins directly from the language-selection click,
+    // satisfying browsers' user-gesture audio requirement.
+    music = new Audio(audioFiles.music);
+    music.loop = true;
+    music.volume = 0.32;
+    music.play().catch(error => {
+      console.warn("Background music could not start:", error);
+    });
+
+    clickSound = new Audio(audioFiles.click);
+    clickSound.preload = "auto";
     passageIndex = 0;
     typePassage();
   }
@@ -125,7 +128,10 @@
   nextButton.addEventListener("click", () => {
     if (nextButton.disabled) return;
     window.clearTimeout(typingTimer);
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (currentVoice) {
+      currentVoice.pause();
+      currentVoice.currentTime = 0;
+    }
 
     if (passageIndex < passages[language].length - 1) {
       passageIndex += 1;
@@ -133,10 +139,7 @@
       return;
     }
 
-    passageNode.textContent = "PYRE";
+    passageNode.textContent = "";
     nextButton.hidden = true;
-    progress.textContent = "PRISM";
-    document.getElementById("chapter-label").textContent =
-      language === "ko-KR" ? "프리즘 기록 보관소" : "PRISM ARCHIVE";
   });
 })();
