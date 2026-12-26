@@ -193,7 +193,6 @@
     // This is the browser's required user gesture for audio playback.
     music.volume = 0.48;
     music.loop = true;
-    music.load();
     const musicAttempt = music.play();
     if (musicAttempt && typeof musicAttempt.catch === "function") {
       musicAttempt.catch(error => {
