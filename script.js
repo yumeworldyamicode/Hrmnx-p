@@ -1,9 +1,8 @@
 (() => {
   "use strict";
 
-  // Add your audio files to the assets/audio/ folder using the filenames below.
+  // Place the audio files in assets/audio/ with these exact filenames.
   const audioFiles = {
-    music: "assets/audio/background-music.mp3",
     click: "assets/audio/typewriter-click.mp3",
     voice: {
       en: [
@@ -22,6 +21,14 @@
         "assets/audio/voice-ko-05.mp3",
         "assets/audio/voice-ko-06.mp3"
       ]
+    },
+    signoff: {
+      en: "assets/audio/voice-en-signoff.mp3",
+      ko: "assets/audio/voice-ko-signoff.mp3"
+    },
+    clue: {
+      en: "assets/audio/voice-en-clue.mp3",
+      ko: "assets/audio/voice-ko-clue.mp3"
     }
   };
 
@@ -44,27 +51,52 @@
     ]
   };
 
+  const endingText = {
+    signoff: {
+      en: "Love, from Pyre",
+      ko: "사랑을 담아, 파이르"
+    },
+    clue: {
+      en: 'To be a <strong>Raye</strong> of light is to travel millions of miles in the dark, only to die the instant you touch something real.',
+      ko: '빛의 <strong>Raye</strong>가 된다는 것은 어둠 속에서 수백만 마일을 여행하다가, 마침내 현실의 무언가에 닿는 순간 사라지는 것이다.'
+    }
+  };
+
   const languageScreen = document.getElementById("language-screen");
   const narrativeScreen = document.getElementById("narrative-screen");
   const passageNode = document.getElementById("passage");
   const nextButton = document.getElementById("next-button");
+  const endingScreen = document.getElementById("ending-screen");
+  const signoffCopy = document.getElementById("signoff-copy");
+  const signoffText = document.getElementById("signoff-text");
+  const clueCopy = document.getElementById("clue-copy");
+  const clueText = document.getElementById("clue-text");
+  const shareArea = document.getElementById("share-area");
+  const shareButton = document.getElementById("share-button");
+  const shareStatus = document.getElementById("share-status");
+  const music = document.getElementById("background-music");
 
   let language = "ko";
   let passageIndex = 0;
   let typingTimer = null;
-  let music = null;
   let clickSound = null;
   let currentVoice = null;
+  let endingFallbackTimer = null;
 
-  function playVoice(index) {
+  function stopCurrentVoice() {
     if (currentVoice) {
       currentVoice.pause();
       currentVoice.currentTime = 0;
+      currentVoice = null;
     }
+  }
+
+  function playVoice(index) {
+    stopCurrentVoice();
     currentVoice = new Audio(audioFiles.voice[language][index]);
     currentVoice.preload = "auto";
     currentVoice.play().catch(error => {
-      console.warn("Voice playback could not start:", error);
+      console.warn("Narration playback could not start:", error);
     });
   }
 
@@ -94,10 +126,61 @@
       }
       const character = text[position++];
       passageNode.textContent += character;
-      if (!/\\s/.test(character)) playClick();
+      if (!/\s/.test(character)) playClick();
       typingTimer = window.setTimeout(tick, delay);
     }
     tick();
+  }
+
+  function playEndingVoice(path, onFinished) {
+    stopCurrentVoice();
+    window.clearTimeout(endingFallbackTimer);
+
+    let completed = false;
+    const finishOnce = () => {
+      if (completed) return;
+      completed = true;
+      window.clearTimeout(endingFallbackTimer);
+      onFinished();
+    };
+
+    currentVoice = new Audio(path);
+    currentVoice.preload = "auto";
+    currentVoice.addEventListener("ended", finishOnce, { once: true });
+    currentVoice.addEventListener("error", () => {
+      console.warn("Ending voice file could not be loaded:", path);
+      endingFallbackTimer = window.setTimeout(finishOnce, 3500);
+    }, { once: true });
+
+    currentVoice.play().catch(error => {
+      console.warn("Ending voice playback could not start:", error);
+      endingFallbackTimer = window.setTimeout(finishOnce, 3500);
+    });
+  }
+
+  function showClue() {
+    signoffCopy.classList.add("rising");
+    window.setTimeout(() => {
+      signoffCopy.hidden = true;
+      clueCopy.hidden = false;
+      clueText.innerHTML = endingText.clue[language];
+      playEndingVoice(audioFiles.clue[language], () => {
+        shareArea.hidden = false;
+      });
+    }, 1850);
+  }
+
+  function startEnding() {
+    stopCurrentVoice();
+    narrativeScreen.hidden = true;
+    endingScreen.hidden = false;
+    signoffCopy.hidden = false;
+    signoffCopy.classList.remove("rising");
+    clueCopy.hidden = true;
+    shareArea.hidden = true;
+    signoffText.textContent = endingText.signoff[language];
+
+    playEndingVoice(audioFiles.signoff[language], showClue);
   }
 
   function startExperience(selectedLanguage) {
@@ -106,14 +189,17 @@
     languageScreen.hidden = true;
     narrativeScreen.hidden = false;
 
-    // Audio playback begins directly from the language-selection click,
-    // satisfying browsers' user-gesture audio requirement.
-    music = new Audio(audioFiles.music);
+    // Start the soundtrack synchronously inside the language-selection click.
+    // This is the browser's required user gesture for audio playback.
+    music.volume = 0.48;
     music.loop = true;
-    music.volume = 0.32;
-    music.play().catch(error => {
-      console.warn("Background music could not start:", error);
-    });
+    music.load();
+    const musicAttempt = music.play();
+    if (musicAttempt && typeof musicAttempt.catch === "function") {
+      musicAttempt.catch(error => {
+        console.error("Background music could not start. Check that assets/audio/background-music.mp3 exists and is a playable MP3.", error);
+      });
+    }
 
     clickSound = new Audio(audioFiles.click);
     clickSound.preload = "auto";
@@ -128,10 +214,7 @@
   nextButton.addEventListener("click", () => {
     if (nextButton.disabled) return;
     window.clearTimeout(typingTimer);
-    if (currentVoice) {
-      currentVoice.pause();
-      currentVoice.currentTime = 0;
-    }
+    stopCurrentVoice();
 
     if (passageIndex < passages[language].length - 1) {
       passageIndex += 1;
@@ -139,7 +222,35 @@
       return;
     }
 
-    passageNode.textContent = "";
-    nextButton.hidden = true;
+    startEnding();
+  });
+
+  shareButton.addEventListener("click", async () => {
+    const description = "Can you find the hidden clue? Help me solve the riddle.";
+    const shareData = {
+      title: "PYRE",
+      text: description,
+      url: window.location.href
+    };
+
+    shareStatus.textContent = "";
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        shareStatus.textContent = language === "ko" ? "공유할 준비가 되었습니다." : "Ready to share.";
+        return;
+      } catch (error) {
+        if (error && error.name === "AbortError") return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(description + " " + window.location.href);
+      shareStatus.textContent = language === "ko" ? "공유 문구가 복사되었습니다." : "Share text copied.";
+    } catch (error) {
+      shareStatus.textContent = language === "ko"
+        ? "이 문구를 복사해 게시물에 붙여넣어 주세요."
+        : "Please copy the description above into your post.";
+    }
   });
 })();
