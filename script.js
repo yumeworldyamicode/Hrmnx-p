@@ -1,7 +1,6 @@
 (() => {
   "use strict";
 
-  // Place the audio files in assets/audio/ with these exact filenames.
   const audioFiles = {
     click: "assets/audio/typewriter-click.mp3",
     voice: {
@@ -191,7 +190,7 @@
 
     // Start the soundtrack synchronously inside the language-selection click.
     // This is the browser's required user gesture for audio playback.
-    music.volume = 0.48;
+    music.volume = 0.90;
     music.loop = true;
     const musicAttempt = music.play();
     if (musicAttempt && typeof musicAttempt.catch === "function") {
